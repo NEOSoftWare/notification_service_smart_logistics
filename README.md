@@ -28,7 +28,7 @@
 |-----------|------------|
 | Язык / фреймворк | PHP 8.4, Laravel 13 |
 | База данных | PostgreSQL 17 |
-| Брокер сообщений | RabbitMQ 3.13 (`vladimir-yuldashev/laravel-queue-rabbitmq`) |
+| Брокер сообщений | RabbitMQ 3.13 |
 | Кэш / dedup | Redis 7 |
 | Веб-сервер | Nginx + PHP-FPM |
 
@@ -46,19 +46,17 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Что произойдёт автоматически при старте:
-- соберётся образ приложения (PHP 8.4 + расширения), поднимутся PostgreSQL, RabbitMQ, Redis;
-- контейнер `app` дождётся БД, сгенерирует `APP_KEY` и применит миграции;
-- контейнер `worker` начнёт разбирать очереди уведомлений.
-
 Проверка готовности:
 
-```bash
-curl http://localhost:8080/up           # health-check → 200
-open http://localhost:15672             # RabbitMQ UI (guest / guest)
+- health-check
+```
+http://localhost:8080/up
 ```
 
-> На чистом клоне `APP_KEY` создаётся автоматически при первом `docker compose up`.
+- RabbitMQ UI (guest / guest)
+```
+http://localhost:15672
+```
 
 Остановка / полная очистка:
 
@@ -182,6 +180,20 @@ curl "http://localhost:8080/api/subscribers/user1@example.com/notifications?stat
 
 Готовые запросы для ручной проверки — в файле [`requests.http`](./requests.http).
 
+### OpenAPI / Swagger UI
+
+Сгенерировать документацию:
+
+```bash
+docker compose exec app composer generate-openapi
+```
+
+Посмотреть документацию:
+
+```
+http://localhost:8080/docs-api/
+```
+
 ---
 
 ## Очередь, воркер и надёжность
@@ -261,17 +273,10 @@ docker compose exec rabbitmq rabbitmqctl set_permissions -p /test guest ".*" ".*
 docker compose exec app php artisan test
 ```
 
-Покрытие: unit (приоритеты/статусы), feature (API рассылки и статусов, логика job),
-интеграционные (полная цепочка `dispatch → queue:work → мок-шлюз → статус в БД`,
-приоритезация, идемпотентность) — на реальных PostgreSQL и RabbitMQ.
-
 ---
 
 ## Архитектурные решения
 
-- **Нативная очередь Laravel** вместо самописного транспорта — задача отправки
-  оформлена как job, повторы/таймауты/DLQ обеспечивает фреймворк
-  (`vladimir-yuldashev/laravel-queue-rabbitmq`).
 - **Приоритезация раздельными очередями** (`high`/`low`) и порядком их чтения воркером —
   надёжнее и нагляднее priority-queue.
 - **Двухуровневая идемпотентность приёма** — Redis (быстрый отказ от дублей запроса) +

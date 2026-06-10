@@ -45,7 +45,6 @@ services:
             context: .
             dockerfile: .docker/php/Dockerfile
         image: notification-service/app
-        container_name: ns_worker
         restart: unless-stopped
         command: php artisan queue:work rabbitmq --queue=notifications.high,notifications.low --tries=3 --max-time=3600
         environment:

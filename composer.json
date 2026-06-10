@@ -7,9 +7,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "arzarian/laravel-openapi": "^3.0",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "php-amqplib/php-amqplib": "^3.7",
+        "swagger-api/swagger-ui": "5.18.2",
         "vladimir-yuldashev/laravel-queue-rabbitmq": "15.0.0"
     },
     "require-dev": {
@@ -34,6 +36,10 @@
         }
     },
     "scripts": {
+        "generate-openapi": [
+            "php artisan openapi:generate > public/docs-api/swagger.json",
+            "rsync -av --exclude='swagger-initializer.js' vendor/swagger-api/swagger-ui/dist/* public/docs-api"
+        ],
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",

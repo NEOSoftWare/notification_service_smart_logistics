@@ -1,0 +1,77 @@
+### Notification Service — ручные запросы
+### Совместимо с VS Code REST Client / JetBrains HTTP Client.
+
+@baseUrl = http://localhost:8080
+
+### Health-check
+GET {{baseUrl}}/up
+
+### Массовая рассылка — транзакционная (приоритет high), Email
+POST {{baseUrl}}/api/notifications/bulk
+Content-Type: application/json
+Accept: application/json
+Idempotency-Key: demo-key-001
+
+{
+  "channel": "email",
+  "message": "Ваш код подтверждения: 4242",
+  "priority": "transactional",
+  "recipients": ["user1@example.com", "user2@example.com"]
+}
+
+### Повтор того же запроса — идемпотентный ответ 200 (без дублей)
+POST {{baseUrl}}/api/notifications/bulk
+Content-Type: application/json
+Accept: application/json
+Idempotency-Key: demo-key-001
+
+{
+  "channel": "email",
+  "message": "Ваш код подтверждения: 4242",
+  "priority": "transactional",
+  "recipients": ["user1@example.com", "user2@example.com"]
+}
+
+### Маркетинговая рассылка (приоритет low), SMS
+POST {{baseUrl}}/api/notifications/bulk
+Content-Type: application/json
+Accept: application/json
+
+{
+  "channel": "sms",
+  "message": "Скидки до 50%!",
+  "priority": "marketing",
+  "recipients": ["+79101112233", "+79104445566"]
+}
+
+### Демонстрация исходов мок-шлюза (delivered / failed / retry→failed)
+### reject* → постоянная ошибка; temp* → временная (повтор с backoff)
+POST {{baseUrl}}/api/notifications/bulk
+Content-Type: application/json
+Accept: application/json
+
+{
+  "channel": "email",
+  "message": "Проверка исходов",
+  "priority": "transactional",
+  "recipients": ["ok@example.com", "reject@example.com", "temp@example.com"]
+}
+
+### Ошибка валидации — получатель не соответствует каналу (422)
+POST {{baseUrl}}/api/notifications/bulk
+Content-Type: application/json
+Accept: application/json
+
+{
+  "channel": "email",
+  "message": "x",
+  "recipients": ["not-an-email"]
+}
+
+### Статусы по подписчику — вся история
+GET {{baseUrl}}/api/subscribers/user1@example.com/notifications
+Accept: application/json
+
+### Статусы по подписчику — фильтр + пагинация
+GET {{baseUrl}}/api/subscribers/user1@example.com/notifications?status=delivered&channel=email&per_page=10
+Accept: application/json
