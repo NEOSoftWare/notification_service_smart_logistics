@@ -3,6 +3,7 @@ FROM php:8.4-fpm-alpine AS base
 RUN apk add --no-cache \
         bash \
         git \
+        rsync \
         icu-dev \
         libzip-dev \
         postgresql-dev \
