@@ -11,6 +11,9 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -23,11 +26,17 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
-        <env name="DB_URL" value=""/>
+        <!-- Тесты используют реальный PostgreSQL (отдельная БД) ради jsonb и lockForUpdate. -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_DATABASE" value="notifications_test"/>
+        <!-- Интеграционные тесты используют отдельный vhost, чтобы не пересекаться
+             с запущенным worker'ом на основном vhost. -->
+        <env name="RABBITMQ_VHOST" value="/test"/>
+        <!-- Короткие различающиеся задержки повторов для тестов. -->
+        <env name="NOTIFICATIONS_RETRY_DELAYS" value="1,2"/>
         <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Feature-тесты используют Queue::fake(); интеграционные — реальный RabbitMQ. -->
+        <env name="QUEUE_CONNECTION" value="rabbitmq"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

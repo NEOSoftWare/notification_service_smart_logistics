@@ -14,6 +14,8 @@ services:
         depends_on:
             postgres:
                 condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
             redis:
                 condition: service_healthy
         healthcheck:
@@ -45,7 +47,7 @@ services:
         image: notification-service/app
         container_name: ns_worker
         restart: unless-stopped
-        command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+        command: php artisan queue:work rabbitmq --queue=notifications.high,notifications.low --tries=3 --max-time=3600
         environment:
             WAIT_FOR_DB: "true"
             RUN_MIGRATIONS: "false"
@@ -55,6 +57,8 @@ services:
             app:
                 condition: service_healthy
             postgres:
+                condition: service_healthy
+            rabbitmq:
                 condition: service_healthy
             redis:
                 condition: service_healthy
@@ -77,6 +81,27 @@ services:
             test: [ "CMD-SHELL", "pg_isready -U ${DB_USERNAME:-notifications} -d ${DB_DATABASE:-notifications}" ]
             interval: 5s
             timeout: 5s
+            retries: 10
+        networks:
+            - ns_net
+
+    rabbitmq:
+        image: rabbitmq:3.13-management-alpine
+        container_name: ns_rabbitmq
+        restart: unless-stopped
+        environment:
+            RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+            RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+            RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+        ports:
+            - "${RABBITMQ_PORT_HOST:-5672}:5672"
+            - "${RABBITMQ_UI_PORT:-15672}:15672"
+        volumes:
+            - rabbitmqdata:/var/lib/rabbitmq
+        healthcheck:
+            test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+            interval: 10s
+            timeout: 10s
             retries: 10
         networks:
             - ns_net
@@ -104,4 +129,5 @@ networks:
 
 volumes:
     pgdata:
+    rabbitmqdata:
     redisdata:
